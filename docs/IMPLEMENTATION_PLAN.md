@@ -236,3 +236,48 @@ persistence, then Phase 2 auth/tenancy).
 **Known caveat:** test files live under `src/**/__tests__`; if `next build` ever tries
 to type-check them unfavorably, exclude `**/__tests__/**` from the Next build in
 `tsconfig.json` (kept in `typecheck` via a separate include). Not expected, flagged for honesty.
+
+### Session 2 — Dependency security remediation (completed & verified locally)
+
+**Status:** ✅ Dependency-security remediation complete. ✅ Local baseline/quality
+checks now pass (Phase 0's sandbox blocker was that *this build environment* had no
+npm registry; the user verified locally on Windows, Node 24.16.0, npm 11.13.0).
+Phase 4 remains 🟡 **in progress** (end-to-end RAG requirements not yet verified).
+No later phase (2, 3, 6, 7, 8) is started or complete. Auth, tenancy, and
+production deployment remain **not done**.
+
+**Dependency changes (config/deps only — no application logic changed):**
+- `vitest` `^2.1.9` → `^4.1.12` (drops `tinypool`; pulls `vite 8`, `@vitest/mocker 4.1.12`)
+- `zod` `^3.25.0` → `^4.6.6` (resolved 4.6.7)
+- `openai` `^5.0.0` → `^6.0.0` (resolved 6.49.0; optional zod peer `^3.25 || ^4.0`)
+- `src/lib/env.ts` zod-4 API (`z.string().url()` → `z.url()` ×2)
+- `eslint.config.mjs` FlatCompat loader; `src/lib/db.ts` dead eslint-disable removed
+- `overrides.postcss` `^8.5.23` retained; `package-lock.json` regenerated via `npm install`
+
+**Exact verified results (local):**
+| Check | Result |
+|---|---|
+| `npm install` | completed; 0 vulnerabilities |
+| `npm run lint` | ✔ no ESLint errors or warnings |
+| `npm run typecheck` | pass |
+| `npm run test` | 8 files, 28 tests passed |
+| `npm run build` | Next.js production build successful (10 routes) |
+| `npm audit` | found 0 vulnerabilities |
+| `npm audit --omit=dev` | found 0 vulnerabilities |
+
+Resolved versions (`npm ls`): vitest 4.1.12 · vite 8.4.5 · @vitest/mocker 4.1.12 ·
+zod 4.6.7 · openai 6.49.0 · tinypool and vite-node not present.
+
+**Scope note:** 0 `npm audit` findings = no known *dependency* advisories; it is
+**not** an application security audit and does not make the app production-secure
+(see `docs/SECURITY.md`). Application-security work (Phase 2 auth/tenancy, Phase 8
+hardening) is still outstanding.
+
+**Non-blocking cleanup items (not failures):** `next lint` deprecation notice;
+`vitest.config.ts` ESM-as-CJS warning (optional rename to `.mts`); `eslint@9.39.5`
+unsupported-version notice (no advisory). `git diff` reported "not a git repository"
+only because the extracted folder isn't a git repo — this is **not** a failed update
+and **no commit was created**.
+
+**Phase 0 update:** baseline quality checks are now ✅ verified locally (previously
+🔒 blocked in the build sandbox). Implementation plan kept in sync.
