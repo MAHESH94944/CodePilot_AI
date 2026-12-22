@@ -1,0 +1,20 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: codepilot-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: codepilot
+      POSTGRES_PASSWORD: codepilot_dev_password
+      POSTGRES_DB: codepilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - codepilot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codepilot -d codepilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  codepilot_pgdata:
